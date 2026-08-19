@@ -1,18 +1,6 @@
-import express from "express";
-import cors from "cors";
+import app from "./app.js";
+import { env } from "./config/env.js";
 
-const app = express();
-const PORT = 3000;
-
-app.use(cors());
-app.use(express.json());
-
-app.get("/api/health", (_req, res) => {
-    res.json({
-        status: "ok"
-    });
-});
-
-app.listen(PORT, () => {
-    console.log(`Backend ejecutándose en http://localhost:${PORT}`);
+app.listen(env.port, () => {
+    console.log(`Backend ejecutándose en http://localhost:${env.port}`);
 });
