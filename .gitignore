@@ -5,7 +5,9 @@ node_modules/
 .env
 .env.*
 !.env.example
-
+.codegraph
+contexto.md
+promptchatgpt.md
 # Build
 dist/
 build/

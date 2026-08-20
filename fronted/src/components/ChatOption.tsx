@@ -3,12 +3,9 @@ interface ChatOptionProps {
     onClick: () => void;
 }
 
-export function ChatOption({
-    children,
-    onClick,
-}: ChatOptionProps) {
+export function ChatOption({ children, onClick }: ChatOptionProps) {
     return (
-        <button onClick={onClick}>
+        <button type="button" className="chat-option" onClick={onClick}>
             {children}
         </button>
     );

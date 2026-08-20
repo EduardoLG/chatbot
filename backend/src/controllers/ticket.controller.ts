@@ -3,7 +3,8 @@ import {
     getTickets,
     getTicketById,
     createTicket,
-    updateTicketStatus
+    updateTicketStatus,
+    getTicketByRef
 } from "../services/ticket.service.js";
 import { updateTicketStatusSchema } from "../validators/ticket.validation.js";
 
@@ -90,6 +91,29 @@ export async function updateTicket(
             id,
             result.data.status
         );
+
+        res.json(ticket);
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function getTicketByReference(
+    req: Request,
+    res: Response,
+    next: NextFunction
+) {
+    try {
+        const ref = String(req.params.ref).trim();
+
+        if (!/^TS\d{4}-\d{4}$/.test(ref)) {
+            res.status(400).json({
+                error: "La referencia del ticket no es válida.",
+            });
+            return;
+        }
+
+        const ticket = await getTicketByRef(ref);
 
         res.json(ticket);
     } catch (error) {

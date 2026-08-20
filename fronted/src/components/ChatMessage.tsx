@@ -3,14 +3,10 @@ interface ChatMessageProps {
     children: React.ReactNode;
 }
 
-export function ChatMessage({
-    sender,
-    children,
-}: ChatMessageProps) {
+export function ChatMessage({ sender, children }: ChatMessageProps) {
     return (
-        <div>
-            <strong>{sender === "bot" ? "Bot" : "Vos"}:</strong>{" "}
-            {children}
+        <div className={`chat-row chat-row--${sender}`}>
+            <div className={`chat-bubble chat-bubble--${sender}`}>{children}</div>
         </div>
     );
 }
