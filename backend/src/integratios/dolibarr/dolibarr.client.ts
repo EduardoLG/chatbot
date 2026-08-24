@@ -14,21 +14,34 @@ class DolibarrClient {
             throw new Error("DOLIBARR_API_KEY no está configurada.");
         }
 
-        this.baseUrl = env.dolibarrUrl.replace(/\/$/, "");
+        // Remueve cualquier sufijo '/api/index.php' o '/' al final para evitar duplicaciones
+        this.baseUrl = env.dolibarrUrl
+            .replace(/\/+$/, "")
+            .replace(/\/api\/index\.php$/i, "");
+            
         this.apiKey = env.dolibarrApiKey;
     }
 
     async get<T>(path: string): Promise<T> {
-        const response = await fetch(`${this.baseUrl}${path}`, {
-            method: "GET",
-            headers: {
-                DOLAPIKEY: this.apiKey,
-                Accept: "application/json",
-            },
-        });
+        let response: Response;
+
+        try {
+            response = await fetch(`${this.baseUrl}${path}`, {
+                method: "GET",
+                headers: {
+                    DOLAPIKEY: this.apiKey,
+                    Accept: "application/json",
+                },
+            });
+        } catch (error) {
+            console.error(`[DEBUG] No se pudo conectar con Dolibarr (GET ${path}):`, error);
+            throw error;
+        }
 
         if (!response.ok) {
             const errorBody = await response.text();
+
+            console.error(`[DEBUG] Dolibarr respondió HTTP ${response.status} (GET ${path}): ${errorBody}`);
 
             throw new DolibarrError(
                 response.status,
