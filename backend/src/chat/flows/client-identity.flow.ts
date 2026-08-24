@@ -62,7 +62,7 @@ export async function handleTicketEmailStep(
 
         return buildResponse(
             session,
-            "No encontramos un cliente con ese correo. ¿Cuál es tu nombre o razón social?",
+            "No encontramos un cliente con ese correo. ¿Qué nombre quiere registrar?",
             [],
             nameInputRequest()
         );
@@ -103,7 +103,7 @@ export function handleConfirmExistingClientStep(
 
         return buildResponse(
             session,
-            "Indicá el correo electrónico.",
+            "Indicá el correo electrónico, por favor.",
             [],
             emailInputRequest()
         );
@@ -125,7 +125,7 @@ export function handleNewClientNameStep(
     if (!name) {
         return buildResponse(
             session,
-            "Necesito tu nombre o razón social para continuar.",
+            "Necesito que me indiques el nombre registrado, por favor.",
             [],
             nameInputRequest()
         );
@@ -177,7 +177,7 @@ export async function handleConfirmNewClientStep(
 
         return buildResponse(
             session,
-            "Perdimos los datos del registro. Empecemos de nuevo, por favor.",
+            "No pudimos completar el registro. Puedes darme los datos nuevamente o volver a intentarlo más tarde, por favor.",
             MENU_OPTIONS
         );
     }
@@ -195,7 +195,7 @@ export async function handleConfirmNewClientStep(
 
         return buildResponse(
             session,
-            "¡Listo! Ya quedaste registrado. ¿Cuál es el asunto del ticket?",
+            "¡Listo! Registrado correctamente. ¿Cuál es el asunto del ticket?",
             [],
             subjectInputRequest()
         );

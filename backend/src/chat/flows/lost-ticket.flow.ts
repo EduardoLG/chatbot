@@ -18,7 +18,7 @@ export function startLostTicketSearch(session: SessionState): ChatResponse {
 
     return buildResponse(
         session,
-        "Sin problema. Decime tu correo electrónico y busco entre tus tickets.",
+        "Sin problema. Puedes decirme tu correo electrónico para buscar entre tus tickets, por favor.",
         [],
         emailInputRequest()
     );
@@ -33,7 +33,7 @@ export async function handleLostTicketEmailStep(
     if (!email) {
         return buildResponse(
             session,
-            "Necesito tu correo electrónico para continuar.",
+            "Necesito un correo electrónico para continuar.",
             [],
             emailInputRequest()
         );
@@ -84,7 +84,7 @@ export async function handleLostTicketEmailStep(
 
         return buildResponse(
             session,
-            "Contame brevemente cuál era tu problema y voy a buscar entre tus tickets.",
+            "Cuentame brevemente cuál era tu problema y buscaré entre tus tickets.",
             [],
             messageInputRequest()
         );
@@ -111,7 +111,7 @@ export async function handleLostTicketDescriptionStep(
     if (!description) {
         return buildResponse(
             session,
-            "Contame brevemente cuál era tu problema.",
+            "Cuentame brevemente cuál era tu problema, por favor.",
             [],
             messageInputRequest()
         );

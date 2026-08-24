@@ -21,7 +21,7 @@ export function handleTicketSubjectStep(
     if (!subject) {
         return buildResponse(
             session,
-            "Necesito el asunto del ticket para continuar.",
+            "Me podrias escribir el asunto del ticket para poder continuar, por favor.",
             [],
             subjectInputRequest()
         );
@@ -41,7 +41,7 @@ export function handleTicketSubjectStep(
 
     return buildResponse(
         session,
-        "Describí brevemente el problema.",
+        "Me podrias describir brevemente el problema, por favor.",
         [],
         messageInputRequest()
     );
@@ -56,7 +56,7 @@ export function handleTicketMessageStep(
     if (!message) {
         return buildResponse(
             session,
-            "Necesito una descripción para continuar.",
+            "Puedes darme una descripción del problema para continuar, por favor.",
             [],
             messageInputRequest()
         );
@@ -100,7 +100,7 @@ export async function handleTicketSummaryStep(
 
         return buildResponse(
             session,
-            "Perdimos los datos del ticket. Empecemos de nuevo, por favor.",
+            "Lo siento, a ocurrido un error inesperado. Puedes darme los datos del ticket nuevamente o puedes volver a intentarlo más tarde.",
             MENU_OPTIONS
         );
     }

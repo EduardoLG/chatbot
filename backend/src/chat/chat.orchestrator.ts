@@ -22,7 +22,7 @@ import {
     handleTicketRefStep,
 } from "./flows/ticket-query.flow.js";
 
-export class ChatSessionNotFoundError extends Error {}
+export class ChatSessionNotFoundError extends Error { }
 
 export function startChatSession(): {
     sessionId: string;
@@ -32,7 +32,7 @@ export function startChatSession(): {
 
     return {
         sessionId,
-        response: buildResponse(session, "Hola. ¿Qué necesitás hacer?", MENU_OPTIONS),
+        response: buildResponse(session, "Hola. ¿En qué puedo ayudarte?", MENU_OPTIONS),
     };
 }
 

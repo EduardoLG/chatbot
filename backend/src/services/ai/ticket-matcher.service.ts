@@ -34,8 +34,6 @@ export async function matchTicketByDescription(
             return null;
         }
 
-        // Nunca confiamos en el texto que devuelve el modelo: solo aceptamos
-        // una referencia que esté realmente en la lista que le dimos.
         const match = candidates.find((candidate) => candidate.ref === ref);
 
         return match ? match.ref : null;

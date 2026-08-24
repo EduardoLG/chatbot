@@ -43,16 +43,12 @@ export async function handleTicketRefStep(
 
         return buildResponse(
             session,
-            "Para verificar que el ticket te pertenece, indicá el correo con el que lo registraste.",
+            "Para verificar que el ticket te pertenece, por favor indica el correo con el que lo registraste.",
             [],
             emailInputRequest()
         );
     }
 
-    // El texto no tiene forma de referencia. Antes de repetir mecánicamente
-    // el error de formato, le preguntamos a la IA si lo que escribió
-    // significa "no tengo/no recuerdo el número" (puede decirlo de muchas
-    // formas distintas al botón exacto).
     if (await looksLikeLostTicketNumber(ref)) {
         return startLostTicketSearch(session);
     }
@@ -97,7 +93,7 @@ export async function handleTicketQueryEmailStep(
 
         return buildResponse(
             session,
-            "Perdimos el número de ticket. Empecemos de nuevo, por favor.",
+            "Lo siento a ocurrido un error inesperado. Por favor puedes darme los datos de nuevo",
             MENU_OPTIONS
         );
     }

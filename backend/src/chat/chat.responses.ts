@@ -97,9 +97,9 @@ export function subjectInputRequest(): ChatInputRequest {
 export function messageInputRequest(): ChatInputRequest {
     return {
         field: "message",
-        label: "Describí el problema",
+        label: "Describe el problema",
         type: "textarea",
-        placeholder: "Escribí aquí el problema...",
+        placeholder: "Escribe aquí el problema...",
     };
 }
 

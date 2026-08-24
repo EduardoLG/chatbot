@@ -12,9 +12,6 @@ export async function looksLikeLostTicketNumber(text: string): Promise<boolean> 
 
         return (result as { lost?: unknown })?.lost === true;
     } catch (error) {
-        // Ante cualquier duda o falla de Groq, preferimos el camino
-        // determinista (pedir el formato de nuevo) antes que asumir que el
-        // usuario perdió su número.
         if (error instanceof AiUnavailableError) {
             console.error("Groq no disponible (lost-ticket-intent):", error.message);
             return false;

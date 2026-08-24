@@ -17,7 +17,8 @@ export function ChatWindow() {
     return (
         <div className="chat-window">
             <header className="chat-header">
-                <div className="chat-avatar">🤖</div>
+                <div className="chat-avatar"></div>
+
                 <div>
                     <p className="chat-title">Asistente virtual</p>
                     <p className="chat-subtitle">Soporte técnico</p>
@@ -40,7 +41,10 @@ export function ChatWindow() {
                 {!loading && options.length > 0 && (
                     <div className="chat-options">
                         {options.map((option) => (
-                            <ChatOption key={option.id} onClick={() => selectOption(option)}>
+                            <ChatOption
+                                key={option.id}
+                                onClick={() => selectOption(option)}
+                            >
                                 {option.label}
                             </ChatOption>
                         ))}
@@ -50,12 +54,16 @@ export function ChatWindow() {
                 <div ref={bottomRef} />
             </div>
 
-            <ChatComposer
-                placeholder={inputRequest?.placeholder ?? "Escribí un mensaje..."}
-                multiline={inputRequest?.type === "textarea"}
-                disabled={loading}
-                onSubmit={submitText}
-            />
+            <div className="chat-composer-container">
+                <ChatComposer
+                    placeholder={
+                        inputRequest?.placeholder ?? "Escribí un mensaje..."
+                    }
+                    multiline={inputRequest?.type === "textarea"}
+                    disabled={loading}
+                    onSubmit={submitText}
+                />
+            </div>
         </div>
     );
 }

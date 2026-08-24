@@ -18,7 +18,7 @@ export function handleMenuStep(
 
             return buildResponse(
                 session,
-                "Para registrar un ticket necesito tu correo electrónico.",
+                "Para registrar un ticket necesito un correo electrónico, por favor.",
                 [],
                 emailInputRequest()
             );
