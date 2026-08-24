@@ -37,7 +37,7 @@ export const NO_TICKET_NUMBER_OPTION: ChatOption = {
 };
 
 export const TICKET_REF_PATTERN = /^TS\d{4}-\d{4}$/;
-export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 export const SUBJECT_MAX_LENGTH = 150;
 export const MESSAGE_MAX_LENGTH = 2000;
 export const NAME_MAX_LENGTH = 150;

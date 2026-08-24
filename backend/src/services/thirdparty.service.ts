@@ -10,13 +10,6 @@ export interface ThirdParty {
     idprof1?: string;
 }
 
-export async function getThirdParties(): Promise<ThirdParty[]> {
-    const data = await dolibarrClient.get<any[]>(
-        "/api/index.php/thirdparties"
-    );
-
-    return data.map(mapThirdParty);
-}
 export async function getThirdPartyById(
     id: string
 ): Promise<ThirdParty> {
@@ -57,18 +50,6 @@ export async function createThirdParty(
     );
 
     return getThirdPartyById(String(createdId));
-}
-
-export async function searchThirdParties(
-    query: string
-): Promise<ThirdParty[]> {
-    const escapedQuery = query.replace(/'/g, "''");
-
-    const filter = `t.nom:=:'${escapedQuery}'`;
-
-    const encodedFilter = encodeURIComponent(filter);
-
-    return searchThirdPartiesByFilter(encodedFilter);
 }
 
 export async function findThirdPartyByEmail(

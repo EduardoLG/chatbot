@@ -1,7 +1,24 @@
 import { randomUUID } from "node:crypto";
 import type { SessionState } from "./chat.types.js";
 
+const SESSION_TTL_MS = 30 * 60 * 1000;
+const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
+
 const sessions = new Map<string, SessionState>();
+
+function isExpired(session: SessionState): boolean {
+    return Date.now() - session.createdAt > SESSION_TTL_MS;
+}
+
+setInterval(() => {
+    const now = Date.now();
+
+    for (const [sessionId, session] of sessions) {
+        if (now - session.createdAt > SESSION_TTL_MS) {
+            sessions.delete(sessionId);
+        }
+    }
+}, CLEANUP_INTERVAL_MS).unref();
 
 export function createEmptySession(): {
     sessionId: string;
@@ -23,5 +40,12 @@ export function createEmptySession(): {
 }
 
 export function getSession(sessionId: string): SessionState | undefined {
-    return sessions.get(sessionId);
+    const session = sessions.get(sessionId);
+
+    if (session && isExpired(session)) {
+        sessions.delete(sessionId);
+        return undefined;
+    }
+
+    return session;
 }

@@ -22,14 +22,6 @@ export interface CreateTicketInput {
     severity_code?: string;
 }
 
-export async function getTickets(): Promise<Ticket[]> {
-    const data = await dolibarrClient.get<any[]>(
-        "/api/index.php/tickets"
-    );
-
-    return data.map(mapTicket);
-}
-
 export async function getTicketById(
     id: string
 ): Promise<Ticket> {
@@ -69,21 +61,6 @@ function mapTicket(data: any): Ticket {
             "No podemos determinar el estado actual de tu ticket.",
         fk_soc: data.fk_soc ? String(data.fk_soc) : undefined,
     };
-}
-export async function updateTicketStatus(
-    id: string,
-    status: number
-): Promise<Ticket> {
-    await dolibarrClient.put(
-        `/api/index.php/tickets/${encodeURIComponent(id)}`,
-        {
-            fk_statut: status,
-        }
-    );
-
-    const updated = await getTicketById(id);
-
-    return updated;
 }
 export async function getTicketByRef(
     ref: string
