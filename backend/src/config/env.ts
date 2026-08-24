@@ -1,6 +1,6 @@
 import "dotenv/config";
 
-const cleanUrl = (url) => (url ? url.replace(/\/+$/, "") : "");
+const cleanUrl = (url?: string): string => (url ? url.replace(/\/+$/, "") : "");
 
 export const env = {
     port: Number(process.env.PORT) || 3000,
