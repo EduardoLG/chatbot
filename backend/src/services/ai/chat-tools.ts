@@ -1,7 +1,10 @@
 import type { AiToolDefinition } from "./groq.client.js";
 import { findThirdPartyByEmail } from "../thirdparty.service.js";
 import { getTicketsByClient } from "../ticket.service.js";
-import { sendServiceInterestNotification } from "../service-interest-notification.service.js";
+import {
+    sendServiceCatalogToClient,
+    sendServiceInterestNotification,
+} from "../service-interest-notification.service.js";
 import {
     EMAIL_PATTERN,
     MESSAGE_MAX_LENGTH,
@@ -74,7 +77,7 @@ export const AGENT_TOOLS: AiToolDefinition[] = [
         function: {
             name: "notify_service_interest",
             description:
-                "Notifica por correo al equipo comercial que un usuario mostró interés en los servicios/soluciones de la empresa. NO crea ningún ticket ni cliente en Dolibarr. Llamala en cuanto tengas el correo del usuario y un resumen breve de en qué mostró interés.",
+                "Notifica por correo al equipo comercial que un usuario mostró interés en los servicios/soluciones de la empresa. NO crea ningún ticket ni cliente en Dolibarr. Llamala SOLO cuando ya tengas nombre, correo del usuario, y un resumen breve de en qué mostró interés — los tres son obligatorios, pedilos si no los tenés.",
             parameters: {
                 type: "object",
                 properties: {
@@ -83,8 +86,8 @@ export const AGENT_TOOLS: AiToolDefinition[] = [
                         description: "Correo del usuario para que el equipo comercial lo contacte.",
                     },
                     name: {
-                        type: ["string", "null"],
-                        description: "Nombre del usuario si lo dio. Null si no lo dio.",
+                        type: "string",
+                        description: "Nombre del usuario. Obligatorio, pedíselo si no lo dio.",
                     },
                     interestSummary: {
                         type: "string",
@@ -92,7 +95,25 @@ export const AGENT_TOOLS: AiToolDefinition[] = [
                             "Resumen breve (una o dos frases, en tus propias palabras) de qué servicio o solución preguntó.",
                     },
                 },
-                required: ["email", "interestSummary"],
+                required: ["email", "name", "interestSummary"],
+            },
+        },
+    },
+    {
+        type: "function",
+        function: {
+            name: "send_service_catalog",
+            description:
+                "Envía por correo al usuario el catálogo completo y detallado de servicios/soluciones de la empresa. Llamala SOLO cuando el usuario confirme explícitamente que quiere el detalle completo por correo, y ya tengas su correo.",
+            parameters: {
+                type: "object",
+                properties: {
+                    email: {
+                        type: "string",
+                        description: "Correo al que se envía el catálogo detallado.",
+                    },
+                },
+                required: ["email"],
             },
         },
     },
@@ -127,6 +148,8 @@ export async function executeTool(
             return executeStageTicketDraft(session, args);
         case "notify_service_interest":
             return executeNotifyServiceInterest(args);
+        case "send_service_catalog":
+            return executeSendServiceCatalog(args);
         default:
             return { error: "unknown_tool" };
     }
@@ -231,12 +254,16 @@ async function executeNotifyServiceInterest(
     args: Record<string, unknown>
 ): Promise<Record<string, unknown>> {
     const email = typeof args.email === "string" ? args.email.trim().toLowerCase() : "";
-    const name = typeof args.name === "string" ? args.name.trim() : undefined;
+    const name = typeof args.name === "string" ? args.name.trim() : "";
     const interestSummary =
         typeof args.interestSummary === "string" ? args.interestSummary.trim() : "";
 
     if (!EMAIL_PATTERN.test(email)) {
         return { error: "invalid_email" };
+    }
+
+    if (!name || name.length > NAME_MAX_LENGTH) {
+        return { error: "invalid_name" };
     }
 
     if (!interestSummary) {
@@ -246,4 +273,18 @@ async function executeNotifyServiceInterest(
     await sendServiceInterestNotification({ email, name, interestSummary });
 
     return { notified: true };
+}
+
+async function executeSendServiceCatalog(
+    args: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+    const email = typeof args.email === "string" ? args.email.trim().toLowerCase() : "";
+
+    if (!EMAIL_PATTERN.test(email)) {
+        return { error: "invalid_email" };
+    }
+
+    await sendServiceCatalogToClient(email);
+
+    return { sent: true };
 }
