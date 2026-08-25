@@ -84,7 +84,14 @@ export async function runAgentTurn(
                 return { kind: "capped" };
             }
 
-            const result = await executeTool(call.function.name, call.function.arguments, session);
+            let result: Record<string, unknown>;
+
+            try {
+                result = await executeTool(call.function.name, call.function.arguments, session);
+            } catch {
+                session.aiStats.consecutiveFailures++;
+                return { kind: "unavailable" };
+            }
 
             session.aiHistory.push({
                 role: "tool",

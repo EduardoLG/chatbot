@@ -1,5 +1,6 @@
 import { DolibarrError } from "../../integratios/dolibarr/dolibarr.error.js";
 import { createTicket } from "../../services/ticket.service.js";
+import { sendTicketCreatedNotifications } from "../../services/ticket-notifications.service.js";
 import {
     MENU_OPTIONS,
     MESSAGE_MAX_LENGTH,
@@ -92,7 +93,7 @@ export async function handleTicketSummaryStep(
         return buildResponse(session, buildTicketSummary(session), SUMMARY_OPTIONS);
     }
 
-    const { subject, message, clientId } = session.ticketDraft;
+    const { subject, message, clientId, clientName, clientEmail } = session.ticketDraft;
 
     if (!subject || !message || !clientId) {
         session.step = "menu";
@@ -111,6 +112,8 @@ export async function handleTicketSummaryStep(
             message,
             fk_soc: clientId,
         });
+
+        await sendTicketCreatedNotifications({ ticket, clientName, clientEmail });
 
         session.step = "menu";
         session.ticketDraft = {};

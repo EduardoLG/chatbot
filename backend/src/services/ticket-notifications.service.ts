@@ -1,0 +1,68 @@
+import { env } from "../config/env.js";
+import { getDolibarrUserEmail } from "./dolibarr-user.service.js";
+import { sendEmail } from "./email.service.js";
+import type { Ticket } from "./ticket.service.js";
+
+export interface TicketNotificationInput {
+    ticket: Ticket;
+    clientName?: string;
+    clientEmail?: string;
+}
+
+export async function sendTicketCreatedNotifications(
+    input: TicketNotificationInput
+): Promise<void> {
+    await Promise.all([notifyTicketManager(input), notifyClient(input)]);
+}
+
+async function notifyTicketManager(input: TicketNotificationInput): Promise<void> {
+    const managerEmail = await getDolibarrUserEmail(env.ticketManagerUserId);
+
+    if (!managerEmail) {
+        console.error(
+            "[ticket-notifications] No se encontró el correo del encargado de tickets (usuario",
+            env.ticketManagerUserId,
+            ")"
+        );
+
+        return;
+    }
+
+    await sendEmail({
+        to: managerEmail,
+        subject: `Nuevo ticket registrado: ${input.ticket.ref}`,
+        text: [
+            "Se registró un nuevo ticket de soporte.",
+            "",
+            `Referencia: ${input.ticket.ref}`,
+            `Cliente: ${input.clientName ?? "N/D"}`,
+            `Correo del cliente: ${input.clientEmail ?? "N/D"}`,
+            `Asunto: ${input.ticket.subject}`,
+            `Descripción: ${input.ticket.message}`,
+            `Estado: ${input.ticket.statusLabel}`,
+        ].join("\n"),
+    });
+}
+
+async function notifyClient(input: TicketNotificationInput): Promise<void> {
+    if (!input.clientEmail) {
+        return;
+    }
+
+    await sendEmail({
+        to: input.clientEmail,
+        subject: `Confirmación de tu ticket ${input.ticket.ref}`,
+        text: [
+            `Hola${input.clientName ? " " + input.clientName : ""},`,
+            "",
+            "Registramos tu ticket de soporte con los siguientes datos:",
+            "",
+            `Referencia: ${input.ticket.ref}`,
+            `Asunto: ${input.ticket.subject}`,
+            `Descripción: ${input.ticket.message}`,
+            `Estado actual: ${input.ticket.statusLabel}`,
+            "",
+            "Te avisaremos ante cualquier actualización.",
+        ].join("\n"),
+    });
+}
