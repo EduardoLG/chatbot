@@ -34,7 +34,12 @@ export function createEmptySession(): {
         ticketQuery: {},
         lostTicketSearch: {},
         aiHistory: [],
-        aiStats: { toolCallsThisSession: 0, consecutiveFailures: 0 },
+        aiStats: {
+            toolCallsThisSession: 0,
+            consecutiveFailures: 0,
+            serviceCatalogSent: false,
+            serviceInterestNotified: false,
+        },
         createdAt: Date.now(),
     };
 

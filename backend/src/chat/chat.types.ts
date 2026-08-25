@@ -29,6 +29,8 @@ export type AiConversationMessage =
 export interface AiSessionStats {
     toolCallsThisSession: number;
     consecutiveFailures: number;
+    serviceCatalogSent: boolean;
+    serviceInterestNotified: boolean;
 }
 
 export interface TicketDraft {

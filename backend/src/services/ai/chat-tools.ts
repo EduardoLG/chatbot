@@ -147,9 +147,9 @@ export async function executeTool(
         case "stage_ticket_draft":
             return executeStageTicketDraft(session, args);
         case "notify_service_interest":
-            return executeNotifyServiceInterest(args);
+            return executeNotifyServiceInterest(session, args);
         case "send_service_catalog":
-            return executeSendServiceCatalog(args);
+            return executeSendServiceCatalog(session, args);
         default:
             return { error: "unknown_tool" };
     }
@@ -251,8 +251,13 @@ async function executeStageTicketDraft(
 }
 
 async function executeNotifyServiceInterest(
+    session: SessionState,
     args: Record<string, unknown>
 ): Promise<Record<string, unknown>> {
+    if (session.aiStats.serviceInterestNotified) {
+        return { error: "already_notified" };
+    }
+
     const email = typeof args.email === "string" ? args.email.trim().toLowerCase() : "";
     const name = typeof args.name === "string" ? args.name.trim() : "";
     const interestSummary =
@@ -271,13 +276,19 @@ async function executeNotifyServiceInterest(
     }
 
     await sendServiceInterestNotification({ email, name, interestSummary });
+    session.aiStats.serviceInterestNotified = true;
 
     return { notified: true };
 }
 
 async function executeSendServiceCatalog(
+    session: SessionState,
     args: Record<string, unknown>
 ): Promise<Record<string, unknown>> {
+    if (session.aiStats.serviceCatalogSent) {
+        return { error: "already_sent" };
+    }
+
     const email = typeof args.email === "string" ? args.email.trim().toLowerCase() : "";
 
     if (!EMAIL_PATTERN.test(email)) {
@@ -285,6 +296,7 @@ async function executeSendServiceCatalog(
     }
 
     await sendServiceCatalogToClient(email);
+    session.aiStats.serviceCatalogSent = true;
 
     return { sent: true };
 }
