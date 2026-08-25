@@ -55,31 +55,15 @@ export async function createThirdParty(
 export async function findThirdPartyByEmail(
     email: string
 ): Promise<ThirdParty | null> {
-    const escapedEmail = email.replace(/'/g, "''");
-
-    const filter = `t.email:=:'${escapedEmail}'`;
-
-    const encodedFilter = encodeURIComponent(filter);
-
-    const results = await searchThirdPartiesByFilter(encodedFilter);
-
-    return results[0] ?? null;
-}
-
-async function searchThirdPartiesByFilter(
-    encodedFilter: string
-): Promise<ThirdParty[]> {
     try {
-        const data = await dolibarrClient.get<any[]>(
-            `/api/index.php/thirdparties?sqlfilters=${encodedFilter}`
+        const data = await dolibarrClient.get<any>(
+            `/api/index.php/thirdparties/email/${encodeURIComponent(email)}`
         );
 
-        return data.map(mapThirdParty);
+        return mapThirdParty(data);
     } catch (error) {
-        // Cuando no hay coincidencias, este endpoint responde 404 en vez de
-        // una lista vacía.
         if (error instanceof DolibarrError && error.statusCode === 404) {
-            return [];
+            return null;
         }
 
         throw error;

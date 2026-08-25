@@ -90,11 +90,8 @@ export async function getTicketByRef(
 export async function getTicketsByClient(
     clientId: string
 ): Promise<Ticket[]> {
-    const filter = `t.fk_soc:=:${Number(clientId)}`;
-    const encodedFilter = encodeURIComponent(filter);
-
     const data = await dolibarrClient.get<any[]>(
-        `/api/index.php/tickets?sqlfilters=${encodedFilter}`
+        `/api/index.php/tickets?socid=${encodeURIComponent(clientId)}`
     );
 
     return data.map(mapTicket);
