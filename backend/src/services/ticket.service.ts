@@ -1,5 +1,4 @@
 import { dolibarrClient } from "../integratios/dolibarr/index.js";
-import { DolibarrError } from "../integratios/dolibarr/dolibarr.error.js";
 import { TICKET_STATUS } from "../services/ticket-status.service.js";
 
 export interface Ticket {
@@ -61,30 +60,6 @@ function mapTicket(data: any): Ticket {
             "No podemos determinar el estado actual de tu ticket.",
         fk_soc: data.fk_soc ? String(data.fk_soc) : undefined,
     };
-}
-export async function getTicketByRef(
-    ref: string
-): Promise<Ticket> {
-    // No usamos GET /tickets/ref/{ref}: en esta instancia de Dolibarr ese
-    // endpoint siempre responde con un ticket de ejemplo (id "0", ref
-    // "TI0501-001"), incluso para referencias reales. Buscamos por
-    // sqlfilters en su lugar, igual que ya hace thirdparty.service.ts.
-    const escapedRef = ref.replace(/'/g, "''");
-    const filter = `t.ref:=:'${escapedRef}'`;
-    const encodedFilter = encodeURIComponent(filter);
-
-    const data = await dolibarrClient.get<any[]>(
-        `/api/index.php/tickets?sqlfilters=${encodedFilter}`
-    );
-
-    if (data.length === 0) {
-        throw new DolibarrError(
-            404,
-            `No existe un ticket con la referencia ${ref}.`
-        );
-    }
-
-    return mapTicket(data[0]);
 }
 
 export async function getTicketsByClient(

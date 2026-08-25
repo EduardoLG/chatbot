@@ -1,7 +1,7 @@
 import { DolibarrError } from "../../integratios/dolibarr/dolibarr.error.js";
 import { matchTicketByDescription } from "../../services/ai/ticket-matcher.service.js";
 import { findThirdPartyByEmail } from "../../services/thirdparty.service.js";
-import { getTicketByRef, getTicketsByClient } from "../../services/ticket.service.js";
+import { getTicketsByClient } from "../../services/ticket.service.js";
 import {
     EMAIL_PATTERN,
     MENU_OPTIONS,
@@ -118,6 +118,18 @@ export async function handleLostTicketDescriptionStep(
     }
 
     const candidates = session.lostTicketSearch.candidates ?? [];
+    const clientId = session.lostTicketSearch.clientId;
+
+    if (!clientId) {
+        session.step = "menu";
+        session.lostTicketSearch = {};
+
+        return buildResponse(
+            session,
+            "Lo siento a ocurrido un error inesperado. Por favor puedes darme los datos de nuevo",
+            MENU_OPTIONS
+        );
+    }
 
     try {
         const matchedRef = await matchTicketByDescription(description, candidates);
@@ -131,7 +143,17 @@ export async function handleLostTicketDescriptionStep(
             );
         }
 
-        const ticket = await getTicketByRef(matchedRef);
+        const tickets = await getTicketsByClient(clientId);
+        const ticket = tickets.find((t) => t.ref === matchedRef);
+
+        if (!ticket) {
+            return buildResponse(
+                session,
+                "No encontramos ningún ticket que coincida con esa descripción. Podés intentar describirlo de otra forma, o volver al menú.",
+                [],
+                messageInputRequest()
+            );
+        }
 
         session.step = "menu";
         session.lostTicketSearch = {};

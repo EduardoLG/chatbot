@@ -1,7 +1,7 @@
 import { DolibarrError } from "../../integratios/dolibarr/dolibarr.error.js";
 import { looksLikeLostTicketNumber } from "../../services/ai/lost-ticket-intent.service.js";
-import { getThirdPartyById } from "../../services/thirdparty.service.js";
-import { getTicketByRef } from "../../services/ticket.service.js";
+import { findThirdPartyByEmail } from "../../services/thirdparty.service.js";
+import { getTicketsByClient } from "../../services/ticket.service.js";
 import {
     EMAIL_PATTERN,
     MENU_OPTIONS,
@@ -99,12 +99,16 @@ export async function handleTicketQueryEmailStep(
     }
 
     try {
-        const ticket = await getTicketByRef(ref);
-        const owner = ticket.fk_soc
-            ? await getThirdPartyById(ticket.fk_soc)
-            : null;
+        const client = await findThirdPartyByEmail(email);
 
-        if (!owner?.email || owner.email.toLowerCase() !== email) {
+        if (!client) {
+            return rejectTicketQuery(session);
+        }
+
+        const tickets = await getTicketsByClient(client.id);
+        const ticket = tickets.find((t) => t.ref === ref);
+
+        if (!ticket) {
             return rejectTicketQuery(session);
         }
 
@@ -113,10 +117,6 @@ export async function handleTicketQueryEmailStep(
 
         return buildResponse(session, buildTicketDetails(ticket), MENU_OPTIONS);
     } catch (error) {
-        if (error instanceof DolibarrError && error.statusCode === 404) {
-            return rejectTicketQuery(session);
-        }
-
         if (error instanceof DolibarrError) {
             return buildResponse(
                 session,
