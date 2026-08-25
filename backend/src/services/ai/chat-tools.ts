@@ -1,0 +1,198 @@
+import type { AiToolDefinition } from "./groq.client.js";
+import { findThirdPartyByEmail } from "../thirdparty.service.js";
+import { getTicketsByClient } from "../ticket.service.js";
+import {
+    EMAIL_PATTERN,
+    MESSAGE_MAX_LENGTH,
+    NAME_MAX_LENGTH,
+    SUBJECT_MAX_LENGTH,
+} from "../../chat/chat.responses.js";
+import type { SessionState } from "../../chat/chat.types.js";
+
+export const AGENT_TOOLS: AiToolDefinition[] = [
+    {
+        type: "function",
+        function: {
+            name: "find_client_by_email",
+            description:
+                "Busca un cliente existente en Dolibarr por correo electrónico. Úsala en cuanto el usuario dé o confirme un correo, antes de asumir que es cliente nuevo o de armar un ticket.",
+            parameters: {
+                type: "object",
+                properties: {
+                    email: {
+                        type: "string",
+                        description: "Correo electrónico exacto proporcionado por el usuario.",
+                    },
+                },
+                required: ["email"],
+            },
+        },
+    },
+    {
+        type: "function",
+        function: {
+            name: "find_tickets_by_email",
+            description:
+                "Busca todos los tickets de un cliente identificado por correo, con referencia, asunto y estado real. Úsala tanto si el usuario dio un número de ticket (para verificar que existe y le pertenece) como si solo describió el problema sin número (para encontrar coincidencia por asunto). Nunca afirmes un estado de ticket sin haber llamado antes a esta función.",
+            parameters: {
+                type: "object",
+                properties: {
+                    email: {
+                        type: "string",
+                        description: "Correo electrónico proporcionado por el usuario.",
+                    },
+                },
+                required: ["email"],
+            },
+        },
+    },
+    {
+        type: "function",
+        function: {
+            name: "stage_ticket_draft",
+            description:
+                "Prepara (NO crea) un borrador de ticket para que el usuario lo confirme con un botón. Llámala solo cuando ya tengas correo del cliente, asunto y descripción del problema, y ya hayas llamado a find_client_by_email. Después de llamarla no generes más texto: el sistema muestra el resumen y los botones de confirmación automáticamente.",
+            parameters: {
+                type: "object",
+                properties: {
+                    clientEmail: { type: "string" },
+                    newClientName: {
+                        type: ["string", "null"],
+                        description:
+                            "Nombre o razón social a registrar, solo si find_client_by_email indicó que el cliente no existe. Null si el cliente ya existe.",
+                    },
+                    subject: { type: "string", description: "Máximo 150 caracteres." },
+                    message: { type: "string", description: "Máximo 2000 caracteres." },
+                },
+                required: ["clientEmail", "subject", "message"],
+            },
+        },
+    },
+];
+
+interface TicketToolResult {
+    ref: string;
+    subject: string;
+    statusLabel: string;
+    statusMessage: string;
+}
+
+export async function executeTool(
+    name: string,
+    argsJson: string,
+    session: SessionState
+): Promise<Record<string, unknown>> {
+    let args: Record<string, unknown>;
+
+    try {
+        args = JSON.parse(argsJson || "{}");
+    } catch {
+        return { error: "invalid_arguments" };
+    }
+
+    switch (name) {
+        case "find_client_by_email":
+            return executeFindClientByEmail(args);
+        case "find_tickets_by_email":
+            return executeFindTicketsByEmail(args);
+        case "stage_ticket_draft":
+            return executeStageTicketDraft(session, args);
+        default:
+            return { error: "unknown_tool" };
+    }
+}
+
+async function executeFindClientByEmail(
+    args: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+    const email = typeof args.email === "string" ? args.email.trim().toLowerCase() : "";
+
+    if (!EMAIL_PATTERN.test(email)) {
+        return { error: "invalid_email" };
+    }
+
+    const client = await findThirdPartyByEmail(email);
+
+    if (!client) {
+        return { found: false };
+    }
+
+    return { found: true, clientId: client.id, clientName: client.name };
+}
+
+async function executeFindTicketsByEmail(
+    args: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+    const email = typeof args.email === "string" ? args.email.trim().toLowerCase() : "";
+
+    if (!EMAIL_PATTERN.test(email)) {
+        return { error: "invalid_email" };
+    }
+
+    const client = await findThirdPartyByEmail(email);
+
+    if (!client) {
+        return { clientFound: false, tickets: [] };
+    }
+
+    const tickets = await getTicketsByClient(client.id);
+
+    const ticketResults: TicketToolResult[] = tickets.map((ticket) => ({
+        ref: ticket.ref,
+        subject: ticket.subject,
+        statusLabel: ticket.statusLabel,
+        statusMessage: ticket.statusMessage,
+    }));
+
+    return { clientFound: true, tickets: ticketResults };
+}
+
+async function executeStageTicketDraft(
+    session: SessionState,
+    args: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+    const clientEmail =
+        typeof args.clientEmail === "string" ? args.clientEmail.trim().toLowerCase() : "";
+    const subject = typeof args.subject === "string" ? args.subject.trim() : "";
+    const message = typeof args.message === "string" ? args.message.trim() : "";
+    const newClientName =
+        typeof args.newClientName === "string" ? args.newClientName.trim() : undefined;
+
+    if (!EMAIL_PATTERN.test(clientEmail)) {
+        return { error: "invalid_email" };
+    }
+
+    if (!subject || subject.length > SUBJECT_MAX_LENGTH) {
+        return { error: "invalid_subject" };
+    }
+
+    if (!message || message.length > MESSAGE_MAX_LENGTH) {
+        return { error: "invalid_message" };
+    }
+
+    const client = await findThirdPartyByEmail(clientEmail);
+
+    session.ticketDraft.clientEmail = clientEmail;
+    session.ticketDraft.subject = subject;
+    session.ticketDraft.message = message;
+
+    if (client) {
+        session.ticketDraft.clientId = client.id;
+        session.ticketDraft.clientName = client.name;
+        session.ticketDraft.pendingClientName = undefined;
+        session.step = "ticket_summary";
+
+        return { staged: true, mode: "existing_client" };
+    }
+
+    if (!newClientName || newClientName.length > NAME_MAX_LENGTH) {
+        return { error: "missing_new_client_name" };
+    }
+
+    session.ticketDraft.clientId = undefined;
+    session.ticketDraft.clientName = undefined;
+    session.ticketDraft.pendingClientName = newClientName;
+    session.step = "confirm_new_client";
+
+    return { staged: true, mode: "new_client" };
+}

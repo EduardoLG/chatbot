@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { env } from "../config/env.js";
 import type { SessionState } from "./chat.types.js";
 
 const SESSION_TTL_MS = 30 * 60 * 1000;
@@ -28,9 +29,12 @@ export function createEmptySession(): {
 
     const session: SessionState = {
         step: "menu",
+        mode: env.groqApiKey && env.aiChatEnabled ? "ai" : "fallback",
         ticketDraft: {},
         ticketQuery: {},
         lostTicketSearch: {},
+        aiHistory: [],
+        aiStats: { toolCallsThisSession: 0, consecutiveFailures: 0 },
         createdAt: Date.now(),
     };
 

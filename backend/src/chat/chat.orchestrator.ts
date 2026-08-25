@@ -1,6 +1,7 @@
 import { MENU_OPTIONS, buildResponse } from "./chat.responses.js";
 import { createEmptySession, getSession } from "./chat.session.js";
 import type { ChatMessageInput, ChatResponse, SessionState } from "./chat.types.js";
+import { handleAiConversationStep } from "./flows/ai-agent.flow.js";
 import {
     handleConfirmExistingClientStep,
     handleConfirmNewClientStep,
@@ -52,7 +53,13 @@ export async function handleChatMessage(
 
     switch (session.step) {
         case "menu":
+            if (!input.optionId && input.text && session.mode === "ai") {
+                session.step = "ai_conversation";
+                return handleAiConversationStep(session, input);
+            }
             return handleMenuStep(session, input);
+        case "ai_conversation":
+            return handleAiConversationStep(session, input);
         case "waiting_ticket_email":
             return handleTicketEmailStep(session, input);
         case "confirm_existing_client":
@@ -85,6 +92,7 @@ function resetToMenu(session: SessionState): ChatResponse {
     session.ticketDraft = {};
     session.ticketQuery = {};
     session.lostTicketSearch = {};
+    session.aiHistory = [];
 
     return buildResponse(
         session,

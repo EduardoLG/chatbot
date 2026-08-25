@@ -10,6 +10,7 @@ export const env = {
     dolibarrApiKey: process.env.DOLIBARR_API_KEY,
 
     groqApiKey: process.env.GROQ_API_KEY,
+    aiChatEnabled: process.env.AI_CHAT_ENABLED === "true",
 
     corsOrigins: (process.env.CORS_ORIGIN || "http://localhost:5173,http://localhost:5174")
         .split(",")

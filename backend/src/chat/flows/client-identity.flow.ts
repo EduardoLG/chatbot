@@ -9,8 +9,10 @@ import {
     EMAIL_PATTERN,
     MENU_OPTIONS,
     NAME_MAX_LENGTH,
+    SUMMARY_OPTIONS,
     buildNewClientSummary,
     buildResponse,
+    buildTicketSummary,
     emailInputRequest,
     nameInputRequest,
     subjectInputRequest,
@@ -191,6 +193,13 @@ export async function handleConfirmNewClientStep(
         session.ticketDraft.clientId = client.id;
         session.ticketDraft.clientName = client.name;
         session.ticketDraft.pendingClientName = undefined;
+
+        if (session.ticketDraft.subject && session.ticketDraft.message) {
+            session.step = "ticket_summary";
+
+            return buildResponse(session, buildTicketSummary(session), SUMMARY_OPTIONS);
+        }
+
         session.step = "waiting_ticket_subject";
 
         return buildResponse(

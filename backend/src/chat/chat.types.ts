@@ -1,5 +1,6 @@
 export type ChatStep =
     | "menu"
+    | "ai_conversation"
     | "waiting_ticket_email"
     | "confirm_existing_client"
     | "waiting_new_client_name"
@@ -11,6 +12,24 @@ export type ChatStep =
     | "waiting_ticket_query_email"
     | "waiting_lost_ticket_email"
     | "waiting_lost_ticket_description";
+
+export type ChatMode = "ai" | "fallback";
+
+export interface AiToolCall {
+    id: string;
+    type: "function";
+    function: { name: string; arguments: string };
+}
+
+export type AiConversationMessage =
+    | { role: "user"; content: string }
+    | { role: "assistant"; content: string | null; tool_calls?: AiToolCall[] }
+    | { role: "tool"; tool_call_id: string; name: string; content: string };
+
+export interface AiSessionStats {
+    toolCallsThisSession: number;
+    consecutiveFailures: number;
+}
 
 export interface TicketDraft {
     clientId?: string;
@@ -37,9 +56,12 @@ export interface LostTicketSearch {
 
 export interface SessionState {
     step: ChatStep;
+    mode: ChatMode;
     ticketDraft: TicketDraft;
     ticketQuery: TicketQuery;
     lostTicketSearch: LostTicketSearch;
+    aiHistory: AiConversationMessage[];
+    aiStats: AiSessionStats;
     createdAt: number;
 }
 
