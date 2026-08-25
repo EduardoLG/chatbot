@@ -1,6 +1,7 @@
 import type { AiToolDefinition } from "./groq.client.js";
 import { findThirdPartyByEmail } from "../thirdparty.service.js";
 import { getTicketsByClient } from "../ticket.service.js";
+import { sendServiceInterestNotification } from "../service-interest-notification.service.js";
 import {
     EMAIL_PATTERN,
     MESSAGE_MAX_LENGTH,
@@ -68,6 +69,33 @@ export const AGENT_TOOLS: AiToolDefinition[] = [
             },
         },
     },
+    {
+        type: "function",
+        function: {
+            name: "notify_service_interest",
+            description:
+                "Notifica por correo al equipo comercial que un usuario mostró interés en los servicios/soluciones de la empresa. NO crea ningún ticket ni cliente en Dolibarr. Llamala en cuanto tengas el correo del usuario y un resumen breve de en qué mostró interés.",
+            parameters: {
+                type: "object",
+                properties: {
+                    email: {
+                        type: "string",
+                        description: "Correo del usuario para que el equipo comercial lo contacte.",
+                    },
+                    name: {
+                        type: ["string", "null"],
+                        description: "Nombre del usuario si lo dio. Null si no lo dio.",
+                    },
+                    interestSummary: {
+                        type: "string",
+                        description:
+                            "Resumen breve (una o dos frases, en tus propias palabras) de qué servicio o solución preguntó.",
+                    },
+                },
+                required: ["email", "interestSummary"],
+            },
+        },
+    },
 ];
 
 interface TicketToolResult {
@@ -97,6 +125,8 @@ export async function executeTool(
             return executeFindTicketsByEmail(args);
         case "stage_ticket_draft":
             return executeStageTicketDraft(session, args);
+        case "notify_service_interest":
+            return executeNotifyServiceInterest(args);
         default:
             return { error: "unknown_tool" };
     }
@@ -195,4 +225,25 @@ async function executeStageTicketDraft(
     session.step = "confirm_new_client";
 
     return { staged: true, mode: "new_client" };
+}
+
+async function executeNotifyServiceInterest(
+    args: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+    const email = typeof args.email === "string" ? args.email.trim().toLowerCase() : "";
+    const name = typeof args.name === "string" ? args.name.trim() : undefined;
+    const interestSummary =
+        typeof args.interestSummary === "string" ? args.interestSummary.trim() : "";
+
+    if (!EMAIL_PATTERN.test(email)) {
+        return { error: "invalid_email" };
+    }
+
+    if (!interestSummary) {
+        return { error: "missing_summary" };
+    }
+
+    await sendServiceInterestNotification({ email, name, interestSummary });
+
+    return { notified: true };
 }
