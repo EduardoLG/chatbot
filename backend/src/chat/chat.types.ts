@@ -31,6 +31,7 @@ export interface AiSessionStats {
     consecutiveFailures: number;
     serviceCatalogSent: boolean;
     serviceInterestNotified: boolean;
+    nameLookupAttempted: boolean;
 }
 
 export interface TicketDraft {

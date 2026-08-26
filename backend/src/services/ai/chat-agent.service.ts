@@ -1,7 +1,7 @@
 import { AiUnavailableError, completeWithTools } from "./groq.client.js";
 import type { AiMessage } from "./groq.client.js";
 import { AGENT_TOOLS, executeTool } from "./chat-tools.js";
-import { TICKET_REF_PATTERN } from "../../chat/chat.responses.js";
+import { EMAIL_PATTERN, TICKET_REF_PATTERN } from "../../chat/chat.responses.js";
 import type { AiConversationMessage, SessionState } from "../../chat/chat.types.js";
 
 const MAX_TOOL_ROUNDTRIPS_PER_TURN = 4;
@@ -57,6 +57,15 @@ export async function runAgentTurn(
     session.aiHistory.push({ role: "user", content: userText });
     trimHistory(session);
 
+    const shouldForceNameLookup =
+        !session.aiStats.nameLookupAttempted &&
+        !session.ticketDraft.clientEmail &&
+        !EMAIL_PATTERN.test(userText);
+
+    if (shouldForceNameLookup) {
+        session.aiStats.nameLookupAttempted = true;
+    }
+
     for (let round = 0; round < MAX_TOOL_ROUNDTRIPS_PER_TURN; round++) {
         let completion;
 
@@ -66,7 +75,8 @@ export async function runAgentTurn(
                     { role: "system", content: AGENT_SYSTEM_PROMPT },
                     ...toAiMessages(session.aiHistory),
                 ],
-                AGENT_TOOLS
+                AGENT_TOOLS,
+                round === 0 && shouldForceNameLookup ? "find_client_by_name" : undefined
             );
         } catch (error) {
             if (error instanceof AiUnavailableError) {

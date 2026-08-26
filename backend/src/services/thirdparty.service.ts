@@ -23,7 +23,7 @@ export async function getThirdPartyById(
 function mapThirdParty(data: any): ThirdParty {
     return {
         id: String(data.id),
-        name: data.name,
+        name: data.name || data.name_alias || "Cliente sin nombre registrado",
         email: data.email || undefined,
         phone: data.phone || undefined,
         code_client: data.code_client || undefined,
