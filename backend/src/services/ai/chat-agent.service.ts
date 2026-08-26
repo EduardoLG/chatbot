@@ -1,13 +1,12 @@
 import { AiUnavailableError, completeWithTools } from "./groq.client.js";
 import type { AiMessage } from "./groq.client.js";
 import { AGENT_TOOLS, executeTool } from "./chat-tools.js";
-import { EMAIL_PATTERN, TICKET_REF_PATTERN } from "../../chat/chat.responses.js";
+import { TICKET_REF_PATTERN } from "../../chat/chat.responses.js";
 import type { AiConversationMessage, SessionState } from "../../chat/chat.types.js";
 
 const MAX_TOOL_ROUNDTRIPS_PER_TURN = 4;
 const MAX_TOOL_CALLS_PER_SESSION = 30;
 const MAX_HISTORY_MESSAGES = 20;
-const MAX_NAME_LOOKUP_ATTEMPTS = 3;
 export const MAX_CONSECUTIVE_FAILURES = 2;
 
 const AGENT_SYSTEM_PROMPT = `Sos el asistente de atención al cliente del chat de soporte de la empresa. Tu tono es cálido, servicial y profesional, como un gerente de atención al cliente.
@@ -38,10 +37,9 @@ OTRAS REGLAS IMPORTANTES:
 
 Para registrar un ticket necesitás: correo del cliente, un asunto corto y una descripción del problema (y nombre si es cliente nuevo).
 - El asunto es solo un título corto para identificar el ticket, no algo que el usuario tenga que redactar. Si no te dio un título explícito, GENERALO VOS a partir de su descripción (ej. "Pantalla dañada", "Impresora no enciende"). NUNCA le preguntes al usuario "¿cuál es el asunto?" ni le pidas que "elija" un título — eso es tu trabajo.
-- Si el usuario se presenta con su nombre o el de su empresa pero todavía no dio correo (ej. "soy Cindy de Corporativa Guayacán"), llamá primero a find_client_by_name con ese nombre, ANTES de pedirle el correo. Si matchCount es 1 y hasEmail es true, confirmá con el usuario el nombre de la empresa encontrada (nunca el correo) y, si confirma, seguí el flujo usando ese clientEmail internamente sin volver a pedirlo ni mencionarlo en texto. Si matchCount es 0, mayor a 1, o hasEmail es false, pedí el correo normalmente como si no hubieras encontrado nada.
-- En cuanto tengas el correo (dado directamente o resuelto vía find_client_by_name), llamá a find_client_by_email. En cuanto tengas correo + descripción + asunto (propio o del usuario, y nombre si es cliente nuevo), llamá a stage_ticket_draft. No sigas escribiendo texto después de llamar a stage_ticket_draft.
+- En cuanto tengas el correo, llamá a find_client_by_email. En cuanto tengas correo + descripción + asunto (propio o del usuario, y nombre si es cliente nuevo), llamá a stage_ticket_draft. No sigas escribiendo texto después de llamar a stage_ticket_draft.
 
-Para consultar un ticket necesitás el correo del cliente. Si se presentó con nombre/empresa y no con correo, aplicá la misma regla de find_client_by_name de arriba antes de pedirle el correo. Llamá a find_tickets_by_email y usá el resultado real para responder — si el usuario dio un número de referencia, buscalo en la lista; si solo describió el problema, elegí el ticket cuyo asunto coincida mejor. Nunca inventes una referencia ni un estado que no esté en el resultado de la función. Si no encontrás ninguna coincidencia clara, decilo con claridad.
+Para consultar un ticket necesitás el correo del cliente. Llamá a find_tickets_by_email y usá el resultado real para responder — si el usuario dio un número de referencia, buscalo en la lista; si solo describió el problema, elegí el ticket cuyo asunto coincida mejor. Nunca inventes una referencia ni un estado que no esté en el resultado de la función. Si no encontrás ninguna coincidencia clara, decilo con claridad.
 
 Para una consulta sobre servicios/soluciones de la empresa: respondé primero con un resumen breve de las CATEGORÍAS generales que manejan (por ejemplo: Redes e Infraestructura IT, Comunicaciones Unificadas, Soluciones de Carrier/Telecomunicaciones, Servicios en la Nube, Data Center y Virtualización, Seguridad Informática, Infraestructura Eléctrica) y ofrecele enviarle el detalle completo a su correo si le interesa. NUNCA enumeres en el chat el listado detallado de productos/soluciones específicas, ni aunque el usuario lo pida explícitamente — eso solo va por correo. Necesitás su NOMBRE y su CORREO (los dos, ninguno es opcional) para que el equipo comercial lo contacte — pedilos si no los tenés. Recién cuando tengas ambos, llamá a notify_service_interest con un resumen breve (una o dos frases, en tus palabras) de en qué mostró interés. Si el usuario confirma que quiere el detalle completo por correo, llamá también a send_service_catalog con su correo y confirmale que se lo enviaste; si no lo pide, solo confirmale que el equipo comercial lo va a contactar.`;
 
@@ -58,16 +56,6 @@ export async function runAgentTurn(
     session.aiHistory.push({ role: "user", content: userText });
     trimHistory(session);
 
-    const shouldForceNameLookup =
-        session.aiStats.nameLookupAttempts < MAX_NAME_LOOKUP_ATTEMPTS &&
-        !session.ticketDraft.clientEmail &&
-        !session.ticketDraft.clientId &&
-        !EMAIL_PATTERN.test(userText);
-
-    if (shouldForceNameLookup) {
-        session.aiStats.nameLookupAttempts++;
-    }
-
     for (let round = 0; round < MAX_TOOL_ROUNDTRIPS_PER_TURN; round++) {
         let completion;
 
@@ -77,8 +65,7 @@ export async function runAgentTurn(
                     { role: "system", content: AGENT_SYSTEM_PROMPT },
                     ...toAiMessages(session.aiHistory),
                 ],
-                AGENT_TOOLS,
-                round === 0 && shouldForceNameLookup ? "find_client_by_name" : undefined
+                AGENT_TOOLS
             );
         } catch (error) {
             if (error instanceof AiUnavailableError) {
@@ -90,13 +77,6 @@ export async function runAgentTurn(
         }
 
         const assistantMsg = completion.message;
-
-        if (round === 0 && shouldForceNameLookup && !assistantMsg.tool_calls?.length) {
-            console.log(
-                "[chat-agent] se forzó find_client_by_name pero el modelo no devolvió tool_calls",
-                assistantMsg
-            );
-        }
 
         session.aiHistory.push({
             role: "assistant",

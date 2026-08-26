@@ -89,8 +89,7 @@ export interface AiCompletionResult {
 
 export async function completeWithTools(
     messages: AiMessage[],
-    tools: AiToolDefinition[],
-    forceToolName?: string
+    tools: AiToolDefinition[]
 ): Promise<AiCompletionResult> {
     if (!env.groqApiKey) {
         throw new AiUnavailableError("GROQ_API_KEY no está configurada.");
@@ -110,9 +109,7 @@ export async function completeWithTools(
                 model: GROQ_MODEL,
                 messages,
                 tools,
-                tool_choice: forceToolName
-                    ? { type: "function", function: { name: forceToolName } }
-                    : "auto",
+                tool_choice: "auto",
                 temperature: 0,
             }),
             signal: controller.signal,
