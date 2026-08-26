@@ -157,6 +157,8 @@ export async function executeTool(
         return { error: "invalid_arguments" };
     }
 
+    console.log(`[ai-tool] llamando ${name}`, argsJson);
+
     switch (name) {
         case "find_client_by_email":
             return executeFindClientByEmail(args);
@@ -204,6 +206,11 @@ async function executeFindClientByName(
 
     const matches = await findThirdPartiesByName(name);
 
+    console.log(
+        `[find_client_by_name] buscado="${name}" matches=${matches.length}`,
+        matches.map((m) => m.name)
+    );
+
     if (matches.length !== 1) {
         return { matchCount: matches.length };
     }
@@ -211,6 +218,7 @@ async function executeFindClientByName(
     const client = matches[0];
 
     if (!client.email) {
+        console.log(`[find_client_by_name] match sin correo: "${client.name}" (id ${client.id})`);
         return { matchCount: 1, hasEmail: false };
     }
 

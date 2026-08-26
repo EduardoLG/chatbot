@@ -39,7 +39,7 @@ export function createEmptySession(): {
             consecutiveFailures: 0,
             serviceCatalogSent: false,
             serviceInterestNotified: false,
-            nameLookupAttempted: false,
+            nameLookupAttempts: 0,
         },
         createdAt: Date.now(),
     };

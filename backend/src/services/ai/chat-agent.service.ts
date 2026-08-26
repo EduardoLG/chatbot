@@ -7,6 +7,7 @@ import type { AiConversationMessage, SessionState } from "../../chat/chat.types.
 const MAX_TOOL_ROUNDTRIPS_PER_TURN = 4;
 const MAX_TOOL_CALLS_PER_SESSION = 30;
 const MAX_HISTORY_MESSAGES = 20;
+const MAX_NAME_LOOKUP_ATTEMPTS = 3;
 export const MAX_CONSECUTIVE_FAILURES = 2;
 
 const AGENT_SYSTEM_PROMPT = `Sos el asistente de atención al cliente del chat de soporte de la empresa. Tu tono es cálido, servicial y profesional, como un gerente de atención al cliente.
@@ -58,12 +59,13 @@ export async function runAgentTurn(
     trimHistory(session);
 
     const shouldForceNameLookup =
-        !session.aiStats.nameLookupAttempted &&
+        session.aiStats.nameLookupAttempts < MAX_NAME_LOOKUP_ATTEMPTS &&
         !session.ticketDraft.clientEmail &&
+        !session.ticketDraft.clientId &&
         !EMAIL_PATTERN.test(userText);
 
     if (shouldForceNameLookup) {
-        session.aiStats.nameLookupAttempted = true;
+        session.aiStats.nameLookupAttempts++;
     }
 
     for (let round = 0; round < MAX_TOOL_ROUNDTRIPS_PER_TURN; round++) {
@@ -88,6 +90,13 @@ export async function runAgentTurn(
         }
 
         const assistantMsg = completion.message;
+
+        if (round === 0 && shouldForceNameLookup && !assistantMsg.tool_calls?.length) {
+            console.log(
+                "[chat-agent] se forzó find_client_by_name pero el modelo no devolvió tool_calls",
+                assistantMsg
+            );
+        }
 
         session.aiHistory.push({
             role: "assistant",
