@@ -1,5 +1,5 @@
 import type { AiToolDefinition } from "./groq.client.js";
-import { findThirdPartyByEmail } from "../thirdparty.service.js";
+import { findThirdPartiesByName, findThirdPartyByEmail } from "../thirdparty.service.js";
 import { getTicketsByClient } from "../ticket.service.js";
 import {
     sendServiceCatalogToClient,
@@ -29,6 +29,24 @@ export const AGENT_TOOLS: AiToolDefinition[] = [
                     },
                 },
                 required: ["email"],
+            },
+        },
+    },
+    {
+        type: "function",
+        function: {
+            name: "find_client_by_name",
+            description:
+                "Busca un cliente existente en Dolibarr por nombre o razón social. Úsala apenas el usuario se presente con su nombre/empresa (ej. 'soy Cindy de Corporativa Guayacán') y todavía no tengas su correo, ANTES de pedirle el correo directamente. Si matchCount es 1, NUNCA repitas ni muestres el correo (clientEmail) en tu respuesta al usuario: solo confirmá el nombre de la empresa encontrada (ej. '¿Confirmás que sos de Corporativa Guayacán?') y, si te lo confirma, usá ese correo internamente en las demás herramientas sin volver a pedirlo ni mencionarlo. Si matchCount es 0 o mayor a 1, o si el match no tiene correo registrado, pedí el correo normalmente como si no hubieras encontrado nada.",
+            parameters: {
+                type: "object",
+                properties: {
+                    name: {
+                        type: "string",
+                        description: "Nombre de la persona o empresa mencionado por el usuario.",
+                    },
+                },
+                required: ["name"],
             },
         },
     },
@@ -142,6 +160,8 @@ export async function executeTool(
     switch (name) {
         case "find_client_by_email":
             return executeFindClientByEmail(args);
+        case "find_client_by_name":
+            return executeFindClientByName(args);
         case "find_tickets_by_email":
             return executeFindTicketsByEmail(args);
         case "stage_ticket_draft":
@@ -171,6 +191,36 @@ async function executeFindClientByEmail(
     }
 
     return { found: true, clientId: client.id, clientName: client.name };
+}
+
+async function executeFindClientByName(
+    args: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+    const name = typeof args.name === "string" ? args.name.trim() : "";
+
+    if (!name || name.length > NAME_MAX_LENGTH) {
+        return { error: "invalid_name" };
+    }
+
+    const matches = await findThirdPartiesByName(name);
+
+    if (matches.length !== 1) {
+        return { matchCount: matches.length };
+    }
+
+    const client = matches[0];
+
+    if (!client.email) {
+        return { matchCount: 1, hasEmail: false };
+    }
+
+    return {
+        matchCount: 1,
+        hasEmail: true,
+        clientId: client.id,
+        clientName: client.name,
+        clientEmail: client.email,
+    };
 }
 
 async function executeFindTicketsByEmail(

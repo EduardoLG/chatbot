@@ -69,3 +69,23 @@ export async function findThirdPartyByEmail(
         throw error;
     }
 }
+
+export async function findThirdPartiesByName(
+    name: string
+): Promise<ThirdParty[]> {
+    const data = await dolibarrClient.get<any[]>(
+        "/api/index.php/thirdparties?limit=1000"
+    );
+
+    const needle = name.trim().toLowerCase();
+
+    if (!needle) {
+        return [];
+    }
+
+    return data
+        .filter(
+            (item) => typeof item.name === "string" && item.name.toLowerCase().includes(needle)
+        )
+        .map(mapThirdParty);
+}

@@ -27,6 +27,7 @@ export interface SendEmailInput {
     to: string;
     subject: string;
     text: string;
+    html?: string;
 }
 
 export async function sendEmail(input: SendEmailInput): Promise<void> {
@@ -43,6 +44,7 @@ export async function sendEmail(input: SendEmailInput): Promise<void> {
             to: input.to,
             subject: input.subject,
             text: input.text,
+            html: input.html,
         });
     } catch (error) {
         console.error("[email] Falló el envío:", input.subject, error);
