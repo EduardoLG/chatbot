@@ -19,6 +19,11 @@ export interface GuessedClient {
     email: string;
 }
 
+export interface GuessClientResult {
+    client: GuessedClient | null;
+    debug: string;
+}
+
 function normalize(text: string): string {
     return text
         .toLowerCase()
@@ -32,17 +37,17 @@ function tokenize(text: string): string[] {
         .filter((token) => token.length >= MIN_TOKEN_LENGTH && !STOPWORDS.has(token));
 }
 
-export async function guessClientFromFirstMessage(
-    text: string
-): Promise<GuessedClient | null> {
+export async function guessClientFromFirstMessage(text: string): Promise<GuessClientResult> {
     try {
         const userTokens = new Set(tokenize(text));
+        const tokensLine = `tokens=[${[...userTokens].join(",") || "ninguno"}]`;
 
         if (userTokens.size === 0) {
-            return null;
+            return { client: null, debug: `${tokensLine} -> sin tokens, no se buscó` };
         }
 
         const clients = await listThirdPartiesWithEmail();
+        const clientsLine = `dolibarr_clientes_con_correo=${clients.length}`;
 
         const shortlist = clients
             .map((client) => {
@@ -56,8 +61,12 @@ export async function guessClientFromFirstMessage(
             .slice(0, MAX_SHORTLIST_SIZE)
             .map((entry) => entry.client);
 
+        const shortlistLine = `shortlist=[${
+            shortlist.map((c) => `${c.id}:${c.name}`).join(" | ") || "vacio"
+        }]`;
+
         if (shortlist.length === 0) {
-            return null;
+            return { client: null, debug: `${tokensLine}; ${clientsLine}; ${shortlistLine}` };
         }
 
         const matchedId = await matchClientByName(
@@ -65,15 +74,22 @@ export async function guessClientFromFirstMessage(
             shortlist.map((client) => ({ id: client.id, name: client.name }))
         );
 
+        const matchLine = `matcher_clientId=${matchedId}`;
+        const debug = `${tokensLine}; ${clientsLine}; ${shortlistLine}; ${matchLine}`;
+
         if (!matchedId) {
-            return null;
+            return { client: null, debug };
         }
 
         const matched = shortlist.find((client) => client.id === matchedId);
 
-        return matched ? { id: matched.id, name: matched.name, email: matched.email } : null;
+        return {
+            client: matched ? { id: matched.id, name: matched.name, email: matched.email } : null,
+            debug,
+        };
     } catch (error) {
-        console.error("No se pudo intentar identificar cliente por nombre:", error);
-        return null;
+        const errorMessage = error instanceof Error ? error.message : String(error);
+
+        return { client: null, debug: `error=${errorMessage}` };
     }
 }

@@ -35,6 +35,8 @@ export async function handleAiConversationStep(
         );
     }
 
+    let debugSuffix = "";
+
     if (
         !session.clientGuessAttempted &&
         session.aiHistory.length === 0 &&
@@ -42,7 +44,9 @@ export async function handleAiConversationStep(
     ) {
         session.clientGuessAttempted = true;
 
-        const guess = await guessClientFromFirstMessage(text);
+        const { client: guess, debug } = await guessClientFromFirstMessage(text);
+
+        debugSuffix = `\n\n[DEBUG client-guess] ${debug}`;
 
         if (guess) {
             session.pendingClientGuess = { ...guess, originalText: text };
@@ -52,7 +56,7 @@ export async function handleAiConversationStep(
                 session,
                 `Encontré un registro a nombre de "${guess.name}" con el correo ${maskEmail(
                     guess.email
-                )}. ¿Es tu correo de contacto?`,
+                )}. ¿Es tu correo de contacto?${debugSuffix}`,
                 CONFIRM_GUESSED_CLIENT_OPTIONS
             );
         }
@@ -62,7 +66,7 @@ export async function handleAiConversationStep(
 
     switch (result.kind) {
         case "reply":
-            return buildResponse(session, result.text, MENU_OPTIONS);
+            return buildResponse(session, result.text + debugSuffix, MENU_OPTIONS);
 
         case "staged":
             return session.step === "ticket_summary"
