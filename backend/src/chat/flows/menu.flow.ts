@@ -49,7 +49,7 @@ export async function handleMenuStep(
             session.clientGuessAttempted = true;
 
             return handleAiConversationStep(session, {
-                text: "Quiero información sobre los servicios y soluciones de la empresa.",
+                text: "¿Qué servicios y soluciones ofrece la empresa?",
             });
         }
 
