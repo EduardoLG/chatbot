@@ -9,6 +9,7 @@ import type { Ticket } from "../services/ticket.service.js";
 export const MENU_OPTIONS: ChatOption[] = [
     { id: "create_ticket", label: "Registrar ticket" },
     { id: "query_ticket", label: "Consultar ticket" },
+    { id: "view_services", label: "Servicios y Soluciones" },
 ];
 
 export const BACK_TO_MENU_OPTION: ChatOption = {
