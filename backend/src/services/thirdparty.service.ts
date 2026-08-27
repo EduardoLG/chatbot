@@ -69,3 +69,17 @@ export async function findThirdPartyByEmail(
         throw error;
     }
 }
+
+export async function listThirdPartiesWithEmail(): Promise<
+    Array<ThirdParty & { email: string }>
+> {
+    const data = await dolibarrClient.get<any[]>("/api/index.php/thirdparties?limit=1000");
+
+    if (!Array.isArray(data)) {
+        return [];
+    }
+
+    return data
+        .map(mapThirdParty)
+        .filter((client): client is ThirdParty & { email: string } => Boolean(client.email));
+}

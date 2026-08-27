@@ -26,6 +26,11 @@ export const CONFIRM_NEW_CLIENT_OPTIONS: ChatOption[] = [
     { id: "cancel_new_client", label: "Cancelar" },
 ];
 
+export const CONFIRM_GUESSED_CLIENT_OPTIONS: ChatOption[] = [
+    { id: "confirm_guess_yes", label: "Sí, es mío" },
+    { id: "confirm_guess_no", label: "No, no es mío" },
+];
+
 export const SUMMARY_OPTIONS: ChatOption[] = [
     { id: "confirm_ticket", label: "Sí, crear ticket" },
     { id: "cancel_ticket", label: "Cancelar" },
@@ -119,6 +124,18 @@ export function emailInputRequest(): ChatInputRequest {
         type: "text",
         placeholder: "Ejemplo: correo@empresa.com",
     };
+}
+
+export function maskEmail(email: string): string {
+    const [user, domain] = email.split("@");
+
+    if (!domain) {
+        return email;
+    }
+
+    const visible = user.slice(0, 2);
+
+    return `${visible}${"*".repeat(Math.max(user.length - visible.length, 1))}@${domain}`;
 }
 
 export function nameInputRequest(): ChatInputRequest {

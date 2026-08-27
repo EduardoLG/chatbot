@@ -1,6 +1,7 @@
 export type ChatStep =
     | "menu"
     | "ai_conversation"
+    | "confirm_guessed_client_email"
     | "waiting_ticket_email"
     | "confirm_existing_client"
     | "waiting_new_client_name"
@@ -56,6 +57,13 @@ export interface LostTicketSearch {
     candidates?: LostTicketCandidate[];
 }
 
+export interface PendingClientGuess {
+    id: string;
+    name: string;
+    email: string;
+    originalText: string;
+}
+
 export interface SessionState {
     step: ChatStep;
     mode: ChatMode;
@@ -64,6 +72,8 @@ export interface SessionState {
     lostTicketSearch: LostTicketSearch;
     aiHistory: AiConversationMessage[];
     aiStats: AiSessionStats;
+    pendingClientGuess?: PendingClientGuess;
+    clientGuessAttempted: boolean;
     createdAt: number;
 }
 

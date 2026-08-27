@@ -40,6 +40,7 @@ export function createEmptySession(): {
             serviceCatalogSent: false,
             serviceInterestNotified: false,
         },
+        clientGuessAttempted: false,
         createdAt: Date.now(),
     };
 

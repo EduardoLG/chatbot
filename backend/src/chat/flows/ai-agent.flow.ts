@@ -1,7 +1,9 @@
 import { findThirdPartyByEmail } from "../../services/thirdparty.service.js";
 import { MAX_CONSECUTIVE_FAILURES, runAgentTurn } from "../../services/ai/chat-agent.service.js";
+import { guessClientFromFirstMessage } from "../../services/ai/client-identity-guess.service.js";
 import {
     CONFIRM_CLIENT_OPTIONS,
+    CONFIRM_GUESSED_CLIENT_OPTIONS,
     CONFIRM_NEW_CLIENT_OPTIONS,
     EMAIL_PATTERN,
     MENU_OPTIONS,
@@ -9,12 +11,15 @@ import {
     buildNewClientSummary,
     buildResponse,
     buildTicketSummary,
+    maskEmail,
     nameInputRequest,
 } from "../chat.responses.js";
 import type { AiToolCall, ChatMessageInput, ChatResponse, SessionState } from "../chat.types.js";
 
 const AI_UNAVAILABLE_MESSAGE =
     "El asistente inteligente no está disponible en este momento, pero puedes continuar utilizando las opciones del menú.";
+
+const LOOSE_EMAIL_PATTERN = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
 
 export async function handleAiConversationStep(
     session: SessionState,
@@ -28,6 +33,29 @@ export async function handleAiConversationStep(
             "Contame en qué puedo ayudarte: registrar un ticket nuevo o consultar el estado de uno existente.",
             MENU_OPTIONS
         );
+    }
+
+    if (
+        !session.clientGuessAttempted &&
+        session.aiHistory.length === 0 &&
+        !LOOSE_EMAIL_PATTERN.test(text)
+    ) {
+        session.clientGuessAttempted = true;
+
+        const guess = await guessClientFromFirstMessage(text);
+
+        if (guess) {
+            session.pendingClientGuess = { ...guess, originalText: text };
+            session.step = "confirm_guessed_client_email";
+
+            return buildResponse(
+                session,
+                `Encontré un registro a nombre de "${guess.name}" con el correo ${maskEmail(
+                    guess.email
+                )}. ¿Es tu correo de contacto?`,
+                CONFIRM_GUESSED_CLIENT_OPTIONS
+            );
+        }
     }
 
     const result = await runAgentTurn(session, text);
@@ -61,6 +89,50 @@ export async function handleAiConversationStep(
     }
 }
 
+export async function handleConfirmGuessedClientEmailStep(
+    session: SessionState,
+    input: ChatMessageInput
+): Promise<ChatResponse> {
+    const guess = session.pendingClientGuess;
+
+    session.pendingClientGuess = undefined;
+    session.step = "ai_conversation";
+
+    if (!guess) {
+        return buildResponse(session, "¿En qué puedo ayudarte?", MENU_OPTIONS);
+    }
+
+    if (input.optionId === "confirm_guess_yes") {
+        session.aiHistory.push({
+            role: "assistant",
+            content: null,
+            tool_calls: [
+                {
+                    id: "guessed-client-email",
+                    type: "function",
+                    function: {
+                        name: "find_client_by_email",
+                        arguments: JSON.stringify({ email: guess.email }),
+                    },
+                },
+            ],
+        });
+
+        session.aiHistory.push({
+            role: "tool",
+            tool_call_id: "guessed-client-email",
+            name: "find_client_by_email",
+            content: JSON.stringify({
+                found: true,
+                clientId: guess.id,
+                clientName: guess.name,
+            }),
+        });
+    }
+
+    return handleAiConversationStep(session, { text: guess.originalText });
+}
+
 async function downgradeToFallback(session: SessionState): Promise<ChatResponse> {
     session.mode = "fallback";
 
@@ -69,6 +141,7 @@ async function downgradeToFallback(session: SessionState): Promise<ChatResponse>
     session.aiHistory = [];
     session.ticketQuery = {};
     session.lostTicketSearch = {};
+    session.pendingClientGuess = undefined;
 
     if (!knownEmail) {
         session.step = "menu";
