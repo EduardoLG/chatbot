@@ -43,10 +43,7 @@ export async function handleAiConversationStep(
         !LOOSE_EMAIL_PATTERN.test(text)
     ) {
         session.clientGuessAttempted = true;
-
-        const { client: guess, debug } = await guessClientFromFirstMessage(text);
-
-        debugSuffix = `\n\n[DEBUG client-guess] ${debug}`;
+        const { client: guess } = await guessClientFromFirstMessage(text);
 
         if (guess) {
             session.pendingClientGuess = { ...guess, originalText: text };
@@ -56,7 +53,7 @@ export async function handleAiConversationStep(
                 session,
                 `Encontré un registro a nombre de "${guess.name}" con el correo ${maskEmail(
                     guess.email
-                )}. ¿Es tu correo de contacto?${debugSuffix}`,
+                )}. ¿Es tu correo de contacto?`,
                 CONFIRM_GUESSED_CLIENT_OPTIONS
             );
         }
@@ -72,10 +69,10 @@ export async function handleAiConversationStep(
             return session.step === "ticket_summary"
                 ? buildResponse(session, buildTicketSummary(session), SUMMARY_OPTIONS)
                 : buildResponse(
-                      session,
-                      buildNewClientSummary(session),
-                      CONFIRM_NEW_CLIENT_OPTIONS
-                  );
+                    session,
+                    buildNewClientSummary(session),
+                    CONFIRM_NEW_CLIENT_OPTIONS
+                );
 
         case "capped":
             return downgradeToFallback(session);

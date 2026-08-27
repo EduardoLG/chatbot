@@ -133,7 +133,7 @@ export function maskEmail(email: string): string {
         return email;
     }
 
-    const visible = user.slice(0, 2);
+    const visible = user.slice(0, 4);
 
     return `${visible}${"*".repeat(Math.max(user.length - visible.length, 1))}@${domain}`;
 }
