@@ -35,15 +35,13 @@ export async function handleAiConversationStep(
         );
     }
 
-    let debugSuffix = "";
-
     if (
         !session.clientGuessAttempted &&
         session.aiHistory.length === 0 &&
         !LOOSE_EMAIL_PATTERN.test(text)
     ) {
         session.clientGuessAttempted = true;
-        const { client: guess } = await guessClientFromFirstMessage(text);
+        const guess = await guessClientFromFirstMessage(text);
 
         if (guess) {
             session.pendingClientGuess = { ...guess, originalText: text };
@@ -63,7 +61,7 @@ export async function handleAiConversationStep(
 
     switch (result.kind) {
         case "reply":
-            return buildResponse(session, result.text + debugSuffix, MENU_OPTIONS);
+            return buildResponse(session, result.text, MENU_OPTIONS);
 
         case "staged":
             return session.step === "ticket_summary"
