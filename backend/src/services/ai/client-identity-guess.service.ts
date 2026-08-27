@@ -28,7 +28,7 @@ function normalize(text: string): string {
     return text
         .toLowerCase()
         .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "");
+        .replace(/[\u0300-\u036f]/g, "");
 }
 
 function tokenize(text: string): string[] {
@@ -61,9 +61,8 @@ export async function guessClientFromFirstMessage(text: string): Promise<GuessCl
             .slice(0, MAX_SHORTLIST_SIZE)
             .map((entry) => entry.client);
 
-        const shortlistLine = `shortlist=[${
-            shortlist.map((c) => `${c.id}:${c.name}`).join(" | ") || "vacio"
-        }]`;
+        const shortlistLine = `shortlist=[${shortlist.map((c) => `${c.id}:${c.name}`).join(" | ") || "vacio"
+            }]`;
 
         if (shortlist.length === 0) {
             return { client: null, debug: `${tokensLine}; ${clientsLine}; ${shortlistLine}` };

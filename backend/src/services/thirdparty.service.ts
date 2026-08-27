@@ -73,13 +73,34 @@ export async function findThirdPartyByEmail(
 export async function listThirdPartiesWithEmail(): Promise<
     Array<ThirdParty & { email: string }>
 > {
-    const data = await dolibarrClient.get<any[]>("/api/index.php/thirdparties?limit=1000");
+    const allThirdParties: ThirdParty[] = [];
+    const pageSize = 200;
+    let page = 0;
+    const maxPages = 100;
 
-    if (!Array.isArray(data)) {
-        return [];
+    while (page < maxPages) {
+        try {
+            const data = await dolibarrClient.get<any[]>(
+                `/api/index.php/thirdparties?limit=${pageSize}&page=${page}`
+            );
+
+            if (!Array.isArray(data) || data.length === 0) {
+                break;
+            }
+
+            const mapped = data.map(mapThirdParty);
+            allThirdParties.push(...mapped);
+
+            page++;
+        } catch (error) {
+            if (error instanceof DolibarrError && error.statusCode === 404) {
+                break;
+            }
+            throw error;
+        }
     }
 
-    return data
-        .map(mapThirdParty)
-        .filter((client): client is ThirdParty & { email: string } => Boolean(client.email));
+    return allThirdParties.filter(
+        (client): client is ThirdParty & { email: string } => Boolean(client.email)
+    );
 }
